@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Scorekeeper</title>
+  <script>
+    // Apply an explicit preference before the stylesheet can paint.
+    let preferredTheme;
+    try {
+      const theme = localStorage.getItem('scorekeeper.theme');
+      if (theme === 'light' || theme === 'dark') preferredTheme = theme;
+    } catch {}
+    document.documentElement.dataset.theme = preferredTheme ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./script.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="spade" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M12 1C9 5 2 9 2 14a5.4 5.4 0 0 0 8.9 4.1C10.6 20 9.7 21.3 8 23h8c-1.7-1.7-2.6-3-2.9-4.9A5.4 5.4 0 0 0 22 14c0-5-7-9-10-13Z"/>
+      </symbol>
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M12 22C9 18.6 1 14 1 8a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 6-8 10.6-11 14Z"/>
+      </symbol>
+      <symbol id="club" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M8.6 9a5 5 0 1 1 6.8 0 5.4 5.4 0 1 1-2.3 8.5c.2 2 1.3 4 3 5.5H8c1.6-1.5 2.7-3.5 2.9-5.5A5.4 5.4 0 1 1 8.6 9Z"/>
+      </symbol>
+      <symbol id="diamond" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 1 9 11-9 11-9-11Z"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+      <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+      <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3.5a4 4 0 0 1 0 7.1M19 14a5 5 0 0 1 3 5v2"/></symbol>
+      <symbol id="add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+      <symbol id="remove" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="saved" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-1-9.9A7 7 0 0 1 19.5 10 4.6 4.6 0 0 1 19 19H7Z"/><path d="m9 13 2 2 4-4"/></symbol>
+      <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+      <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 4.5 6M18 5h4q0 6-4.5 6M12 15v5m-5 1h10"/></symbol>
+      <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 4 15-1v11c-6 5-10-4-15 1"/></symbol>
+    </defs>
+  </svg>
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="4" y="6" width="23" height="30" rx="4" transform="rotate(-17 15 21)" fill="currentColor" opacity=".48"/>
+          <g transform="rotate(10 24 20)">
+            <rect x="11" y="3" width="25" height="33" rx="4.5" fill="currentColor" stroke="var(--surface)" stroke-width="1.6"/>
+            <use href="#spade" x="16" y="12" width="15" height="15" color="var(--surface)"/>
+          </g>
+        </svg>
+        Scorekeeper
+      </div>
+      <button id="new-game" hidden>New game</button>
+      <button id="theme" class="icon" aria-label="Toggle light and dark theme">
+        <svg class="moon"><use href="#moon"/></svg>
+        <svg class="sun"><use href="#sun"/></svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div id="warning" role="alert" hidden>
+      <span id="warning-text"></span>
+      <button id="recover" hidden>Reset saved game</button>
+    </div>
+    <section id="setup" aria-labelledby="setup-title">
+      <svg class="cards" viewBox="0 0 240 140" aria-hidden="true">
+        <ellipse cx="120" cy="125" rx="86" ry="7" fill="currentColor" opacity=".12"/>
+        <g fill="currentColor">
+          <path d="M30 32q1 9 8 10-7 1-8 10-1-9-8-10 7-1 8-10M204 18q1 11 9 12-8 1-9 12-1-11-9-12 8-1 9-12M218 83q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7"/>
+          <circle cx="62" cy="19" r="2.5"/><circle cx="19" cy="83" r="2.5"/><circle cx="226" cy="55" r="2"/>
+        </g>
+        <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <path d="m79 18-5-9m12 5-1-8m84 13 5-10m3 15 8-6M26 106l-9 4m12 3-5 6"/>
+        </g>
+        <g stroke-width="2" stroke-linejoin="round" font-family="Georgia, serif" font-weight="bold" font-size="17">
+          <g transform="rotate(-23 99 118)" color="var(--ink)">
+            <rect x="52" y="32" width="69" height="94" rx="8" fill="var(--shade)" stroke="currentColor"/>
+            <rect x="52" y="29" width="69" height="94" rx="8" fill="var(--paper)" stroke="currentColor"/>
+            <text x="58" y="48" fill="currentColor">A</text>
+            <use href="#club" x="58" y="51" width="12" height="12"/>
+            <use href="#club" x="70" y="60" width="32" height="32"/>
+          </g>
+          <g transform="rotate(23 141 118)" color="#de574d">
+            <rect x="119" y="32" width="69" height="94" rx="8" fill="var(--shade)" stroke="var(--ink)"/>
+            <rect x="119" y="29" width="69" height="94" rx="8" fill="var(--paper)" stroke="var(--ink)"/>
+            <text x="169" y="48" fill="currentColor">A</text>
+            <use href="#heart" x="169" y="51" width="12" height="12"/>
+            <use href="#heart" x="138" y="60" width="32" height="32"/>
+          </g>
+          <g color="#008664">
+            <rect x="82" y="14" width="76" height="106" rx="9" fill="var(--shade)" stroke="var(--ink)"/>
+            <rect x="82" y="11" width="76" height="106" rx="9" fill="var(--paper)" stroke="var(--ink)"/>
+            <text x="89" y="31" fill="currentColor">A</text>
+            <use href="#spade" x="89" y="34" width="12" height="12"/>
+            <use href="#spade" x="100" y="43" width="40" height="40"/>
+            <g transform="rotate(180 120 64)">
+              <text x="89" y="31" fill="currentColor">A</text>
+              <use href="#spade" x="89" y="34" width="12" height="12"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+      <h1 id="setup-title">New game</h1>
+      <p>Add your players. Lowest score wins.</p>
+      <form class="panel" id="setup-form" novalidate>
+        <h2><svg><use href="#people"/></svg>Players <span id="count"></span></h2>
+        <div id="names"></div>
+        <button type="button" class="dashed" id="add-player"><svg><use href="#add"/></svg>Add player</button>
+        <button class="primary">Start game<svg><use href="#arrow"/></svg></button>
+      </form>
+    </section>
+    <section id="game" aria-labelledby="game-title" hidden>
+      <div class="heading">
+        <h1 id="game-title"></h1>
+        <button id="players"><svg><use href="#people"/></svg>Players</button>
+      </div>
+      <div class="leader" role="status">
+        <svg><use href="#cup"/></svg>
+        <div><span id="leader-label"></span><strong id="leader-names"></strong></div>
+        <b id="leader-score"></b>
+      </div>
+      <div id="history" class="panel" tabindex="0" role="region" aria-label="Round history">
+        <table aria-label="Scores by player and round">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="actions">
+        <button id="add-round" class="primary"><svg><use href="#add"/></svg>Add round</button>
+        <button id="finish"><svg><use href="#flag"/></svg>Finish game</button>
+        <button id="resume" class="primary" hidden>Resume editing</button>
+      </div>
+      <div id="entry" hidden>
+        <button id="sign" aria-label="Change score sign">±</button>
+        <span id="entry-label"></span>
+        <span id="entry-status" role="status"></span>
+        <button id="next" class="primary">Next</button>
+      </div>
+    </section>
+    <p id="message" role="alert"></p>
+    <p id="status" role="status"><svg><use href="#saved"/></svg><span>Saved on this device</span></p>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <form id="dialog-form" novalidate>
+      <h2 id="dialog-title"></h2>
+      <p id="detail"></p>
+      <div id="roster"></div>
+      <button type="button" id="more" class="dashed"><svg><use href="#add"/></svg>Add player</button>
+      <div class="choices">
+        <button type="button" id="cancel">Cancel</button>
+        <button id="confirm" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	worktree = ..
+[remote "origin"]
+	url = git@github.com:Mithu-Vulcan/score-keeper.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
